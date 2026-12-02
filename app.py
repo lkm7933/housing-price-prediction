@@ -19,37 +19,40 @@ FEATURE_RANGES = {
 FEATURE_GUIDES = {
     "MedInc": {
         "label": "중위 소득",
-        "description": "해당 지역 가구의 중위 소득",
+        "description": "동네 한 구역(소규모 조사구역)에 사는 한 집(세대)의 중위 소득",
         "unit": "만 달러",
         "example": 4.5,
     },
     "HouseAge": {
         "label": "주택 연식",
-        "description": "해당 지역 주택 연식의 중앙값",
+        "description": "동네 한 구역(소규모 조사구역) 안 주택 연식의 중앙값",
         "unit": "년",
         "example": 25.0,
     },
     "AveRooms": {
-        "label": "가구당 평균 방 수",
-        "description": "가구 하나당 평균 방 개수",
+        "label": "집 한 채당 평균 방 수",
+        "description": "동네 한 구역(소규모 조사구역)에서 집 한 채당 평균 방 개수",
         "unit": "개",
         "example": 5.0,
     },
     "AveBedrms": {
-        "label": "가구당 평균 침실 수",
-        "description": "가구 하나당 평균 침실 개수",
+        "label": "집 한 채당 평균 침실 수",
+        "description": "동네 한 구역(소규모 조사구역)에서 집 한 채당 평균 침실 개수",
         "unit": "개",
         "example": 1.0,
     },
     "Population": {
         "label": "지역 인구",
-        "description": "해당 블록 그룹에 거주하는 인구",
+        "description": "동네 한 구역(소규모 조사구역)에 사는 사람 수",
         "unit": "명",
         "example": 1000.0,
     },
     "AveOccup": {
-        "label": "가구당 평균 거주 인원",
-        "description": "가구 하나당 평균 거주자 수",
+        "label": "집 한 채당 평균 거주 인원",
+        "description": (
+            "본인 집의 인원수가 아니라, 이 동네 한 집(세대)당 평균 거주 인원을 입력하세요"
+            "(동네 총인구 ÷ 집 수로 구하며, 기숙사·시설 등이 있으면 평균이 커질 수 있음)"
+        ),
         "unit": "명",
         "example": 3.0,
     },
@@ -163,7 +166,7 @@ def read_bounded_input(
         if not math.isfinite(value):
             print("NaN이나 무한대가 아닌 유한한 숫자를 입력해 주세요.")
             continue
-        if require_integer and not value.is_integer():
+        if require_integer and not float(value).is_integer():
             print("정수로 입력해 주세요.")
             continue
         if not lower_bound <= value <= upper_bound:
