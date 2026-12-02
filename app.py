@@ -132,6 +132,62 @@ def read_feature_value(feature_name):
         return value
 
 
+def read_bounded_input(
+    label,
+    description,
+    unit,
+    example,
+    lower_bound,
+    upper_bound,
+    require_integer=False,
+):
+    while True:
+        raw_value = input(
+            f"\n{label}\n"
+            f"  설명: {description}\n"
+            f"  단위: {unit} | 예시: {example:g}\n"
+            f"  입력 범위: {lower_bound:g} ~ {upper_bound:g}"
+            f" (Enter를 누르면 예시값 {example:g} 사용): "
+        ).strip()
+
+        if raw_value:
+            try:
+                value = float(raw_value)
+            except ValueError:
+                print("숫자로 입력하거나 Enter를 눌러 예시값을 사용해 주세요.")
+                continue
+        else:
+            value = example
+            print(f"예시값 {value:g}을 사용합니다.")
+
+        if not math.isfinite(value):
+            print("NaN이나 무한대가 아닌 유한한 숫자를 입력해 주세요.")
+            continue
+        if require_integer and not value.is_integer():
+            print("정수로 입력해 주세요.")
+            continue
+        if not lower_bound <= value <= upper_bound:
+            print(
+                f"허용 범위를 벗어났습니다. "
+                f"{lower_bound:g}부터 {upper_bound:g} 사이로 입력해 주세요."
+            )
+            continue
+
+        return int(value) if require_integer else value
+
+
+def calculate_monthly_payment(loan_amount, annual_interest_rate, term_years):
+    number_of_payments = term_years * 12
+    monthly_interest_rate = annual_interest_rate / 100 / 12
+
+    if monthly_interest_rate == 0:
+        return loan_amount / number_of_payments
+
+    return loan_amount * monthly_interest_rate / (
+        1 - (1 + monthly_interest_rate) ** -number_of_payments
+    )
+
+
 def main():
     model, feature_names = load_model_artifact()
     print("캘리포니아 주택 가격 예측을 위해 8개 피처를 입력하세요.")
@@ -142,9 +198,54 @@ def main():
     }
     input_data = pd.DataFrame([values], columns=feature_names)
     predicted_value = float(model.predict(input_data)[0])
+    if not math.isfinite(predicted_value) or predicted_value <= 0:
+        raise ValueError("모델이 유효하지 않은 주택 가격을 예측했습니다.")
 
+    estimated_price = predicted_value * 100_000
     print(f"\n예상 MedHouseVal: {predicted_value:.3f} (단위: $100,000)")
-    print(f"예상 주택 가격: ${predicted_value * 100_000:,.2f}")
+    print(f"예상 주택 가격: ${estimated_price:,.2f}")
+
+    print("\n주택담보대출 조건을 입력해 예상 월 상환액을 계산합니다.")
+    ltv = read_bounded_input(
+        label="LTV (주택담보대출비율)",
+        description="예상 주택 가격 중 대출받을 비율입니다. 나머지는 선납금입니다.",
+        unit="%",
+        example=80.0,
+        lower_bound=1.0,
+        upper_bound=100.0,
+    )
+    annual_interest_rate = read_bounded_input(
+        label="연 이자율",
+        description="대출에 적용할 연 이자율입니다.",
+        unit="%",
+        example=6.5,
+        lower_bound=0.0,
+        upper_bound=30.0,
+    )
+    term_years = read_bounded_input(
+        label="상환 기간",
+        description="대출 원리금을 모두 갚는 데 걸리는 기간입니다.",
+        unit="년",
+        example=30,
+        lower_bound=1,
+        upper_bound=50,
+        require_integer=True,
+    )
+
+    loan_amount = estimated_price * ltv / 100
+    down_payment = estimated_price - loan_amount
+    monthly_payment = calculate_monthly_payment(
+        loan_amount,
+        annual_interest_rate,
+        term_years,
+    )
+
+    print("\n대출 계산 결과 (원리금 균등상환)")
+    print(f"대출 원금 (LTV {ltv:g}%): ${loan_amount:,.2f}")
+    print(f"선납금 ({100 - ltv:g}%): ${down_payment:,.2f}")
+    print(f"연 이자율 / 상환 기간: {annual_interest_rate:g}% / {term_years}년")
+    print(f"예상 월 상환액: ${monthly_payment:,.2f}")
+    print("※ 세금, 주택 보험료, 대출 수수료 등은 포함하지 않은 추정치입니다.")
 
 
 if __name__ == "__main__":
