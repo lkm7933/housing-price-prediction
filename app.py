@@ -238,25 +238,6 @@ def display_price_comparison(
             f"({difference_percent:+.2f}%)"
         )
 
-    print("\n비슷한 특성 구간의 원본 데이터 평균 집값")
-    print(
-        "  입력한 중위 소득·주택 연식과 같은 25% 구간에 속한 "
-        "원본 데이터의 평균입니다."
-    )
-    for feature_name, label in (
-        ("MedInc", "중위 소득"),
-        ("HouseAge", "주택 연식"),
-    ):
-        group_label, group_mean, group_count = get_characteristic_group_summary(
-            reference_frame,
-            feature_name,
-            feature_values[feature_name],
-        )
-        print(
-            f"{label} {group_label}: 평균 ${group_mean * 100_000:,.2f} "
-            f"(데이터 {group_count:,}건)"
-        )
-
 def read_feature_value(feature_name):
     lower_bound, upper_bound = FEATURE_RANGES[feature_name]
     guide = FEATURE_GUIDES[feature_name]
