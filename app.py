@@ -1,5 +1,4 @@
 import math
-from bisect import bisect_right
 from pathlib import Path
 
 import joblib
@@ -150,38 +149,10 @@ def load_price_statistics(artifact, target):
     return dataset_statistics
 
 
-def get_characteristic_group_summary(reference_frame, feature_name, value):
-    feature_values = reference_frame[feature_name]
-    thresholds = sorted(
-        set(
-            float(threshold)
-            for threshold in feature_values.quantile(
-                [0.25, 0.5, 0.75]
-            ).tolist()
-        )
-    )
-    group_index = bisect_right(thresholds, value)
-    group_ids = feature_values.map(
-        lambda feature_value: bisect_right(thresholds, feature_value)
-    )
-    group_mask = group_ids == group_index
-    group_prices = reference_frame.loc[group_mask, "MedHouseVal"]
-    group_count = int(group_mask.sum())
-
-    if len(thresholds) == 3:
-        group_labels = ("하위 25%", "25~50%", "50~75%", "상위 25%")
-        group_label = group_labels[group_index]
-    else:
-        group_label = f"분위 구간 {group_index + 1}/{len(thresholds) + 1}"
-
-    return group_label, float(group_prices.mean()), group_count
-
-
 def display_price_comparison(
     predicted_value,
     statistics,
     reference_frame,
-    feature_values,
 ):
     target = reference_frame["MedHouseVal"]
     if predicted_value > statistics["q75"]:
@@ -237,6 +208,7 @@ def display_price_comparison(
             f"{label} 대비: ${difference_amount:+,.2f} "
             f"({difference_percent:+.2f}%)"
         )
+
 
 def read_feature_value(feature_name):
     lower_bound, upper_bound = FEATURE_RANGES[feature_name]
@@ -358,7 +330,6 @@ def main():
         predicted_value,
         price_statistics,
         reference_frame,
-        values,
     )
 
     print("\n주택담보대출 조건을 입력해 예상 월 상환액을 계산합니다.")
